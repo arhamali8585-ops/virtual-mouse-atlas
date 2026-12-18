@@ -1,5 +1,7 @@
 # Virtual mouse atlas
 
+**[Open the atlas](https://arhamali8585-ops.github.io/virtual-mouse-atlas/)**
+
 Put any disease, gene or set of symptoms on a 3D virtual mouse and see which organs are affected. Compare two side by side, and explore a cluster map of 11,593 diseases and 12,048 mouse genes.
 
 ![Huntington disease and Duchenne muscular dystrophy side by side on the virtual mouse](docs/preview.jpg)
