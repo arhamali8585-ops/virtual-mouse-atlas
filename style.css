@@ -39,11 +39,21 @@ header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 24px;padding:14p
 #work{padding:0 max(16px,2vw) 40px;min-width:0}
 #work>section{padding-block:18px 10px}
 
-/* ---- the chain of steps behind what is shown */
-#flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:12px 0 2px;font-size:13px;color:var(--mute);min-height:20px}
-#flow .s{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:3px 11px;white-space:nowrap}
-#flow .s.on{border-color:var(--line2);color:var(--ink)}
-#flow .ar{opacity:.55}
+/* ---- pipelines, drawn the same way in both places.
+   The atlas chain records how a result was reached; the single-cell chain is a pipeline you
+   run. Same cards, so the language is shared, but only the one you run shows a run state. */
+.pipe{display:flex;flex-wrap:wrap;align-items:stretch;gap:5px}
+.pipe .node{display:grid;align-content:start;gap:1px;text-align:left;min-height:0;padding:7px 11px;border-radius:9px;
+  background:var(--panel);border:1px solid var(--line);min-width:118px}
+.pipe .node .k{font-size:11px;font-weight:700;color:var(--mute);font-variant-numeric:tabular-nums}
+.pipe .node .t{font-size:14px;line-height:1.2;font-weight:600}
+.pipe .node .s{font-size:12px;color:var(--mute);line-height:1.2}
+.pipe .node:hover{border-color:var(--ink)}
+.pipe .node.sel{box-shadow:inset 0 0 0 2px var(--ink);border-color:var(--ink)}
+.pipe .arrow{align-self:center;color:var(--line2);font-size:13px}
+#flow{margin-block:12px 2px;min-height:20px}
+#flow .node{min-width:0;max-width:260px}
+#flow .node .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* ---- history */
 .hhead{display:flex;align-items:center;gap:10px;justify-content:space-between}
@@ -133,19 +143,11 @@ label{font-size:14px;color:var(--mute);display:block}
 #cl ul{list-style:none;margin:8px 0;padding:0}#cl li{padding:4px 0;line-height:1.3}
 
 /* ---- single cell: the pipeline as a row of cards you can click */
-#scflow{display:flex;flex-wrap:wrap;align-items:stretch;gap:5px;margin-block:14px 6px}
-#scflow .node{display:grid;align-content:start;gap:1px;text-align:left;min-height:0;padding:7px 11px;border-radius:9px;
-  background:var(--panel);border:1px solid var(--line);min-width:118px}
-#scflow .node .k{font-size:11px;font-weight:700;color:var(--mute);font-variant-numeric:tabular-nums}
-#scflow .node .t{font-size:14px;line-height:1.2;font-weight:600}
-#scflow .node .s{font-size:12px;color:var(--mute);line-height:1.2}
+#scflow{margin-block:14px 6px}
 #scflow .node.ok{border-color:#2f7d4f;background:#f1f8f3}
 #scflow .node.ok .k{color:#2f7d4f}
 #scflow .node.run{border-color:var(--b);background:#fdf3ec}
 #scflow .node.wait{opacity:.72}
-#scflow .node:hover{border-color:var(--ink)}
-#scflow .node.sel{box-shadow:inset 0 0 0 2px var(--ink);border-color:var(--ink)}
-#scflow .arrow{align-self:center;color:var(--line2);font-size:13px}
 #scstatus{min-height:22px;margin:2px 0 10px;color:var(--b);font-size:14px}
 .scwrap{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:22px;align-items:start}
 #scplot{width:100%;height:clamp(360px,54vh,620px);display:block;background:var(--canvas);border-radius:12px;margin-top:10px}

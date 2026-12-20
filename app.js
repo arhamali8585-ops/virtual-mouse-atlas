@@ -361,6 +361,9 @@ let curView = 'atlas', curTool = 'Load a disease';
 function showView(v) {
   curView = v;
   for (const s of VIEWS) $(s).hidden = s !== v;
+  // the chain describes the atlas result, so it would only confuse the other views -
+  // and beside the single-cell pipeline it would read as a second, competing one
+  $('flow').hidden = v !== 'atlas';
   if (v === 'atlas') { dirty = true; dispatchEvent(new Event('resize')); }
   if (v === 'clusters') drawMap();
   if (v === 'singlecell' && window.SCUI) SCUI.redraw();
@@ -419,16 +422,30 @@ for (const [id, key, dir] of [['rz1', 'tw', 1], ['rz2', 'hw', -1]]) {
   });
 }
 
+// The chain of steps behind the result on screen. Unlike the single-cell pipeline these have
+// already happened, so there is no run state: each card is a way back to the part of the
+// result it names.
 function flow() {
   const s = st.b, step = [];
-  step.push(['Input', s.k === 'd' ? 'disease' : s.k === 'g' ? 'mouse gene' : s.k === 'c' ? 'your phenotype' : 'none', nameOf(s)]);
-  if (st.a.k !== 'n') step.push(['Compare', 'second subject', nameOf(st.a)]);
-  step.push(['Evidence', '', modeText[pb.mode]]);
-  step.push(['Organ score', '', O.length + ' organs']);
-  if (MOD && symptoms(s).length) step.push(['Model', '', 'organ prediction']);
-  if (st.organ >= 0) step.push(['Focus', '', O[st.organ].n]);
-  $('flow').innerHTML = step.map(x => `<span class="s on">${x[0]}: ${esc(x[2])}</span>`).join('<span class="ar">→</span>');
+  step.push(['Input', nameOf(s), s.k === 'c' ? 'os' : 'qb']);
+  if (st.a.k !== 'n') step.push(['Compare', nameOf(st.a), 'qa']);
+  step.push(['Evidence', modeText[pb.mode], 'lh']);
+  step.push(['Organ score', O.length + ' organs', 'bars']);
+  if (MOD && symptoms(s).length) step.push(['Model', 'organ prediction', 'detail']);
+  if (st.organ >= 0) step.push(['Focus', O[st.organ].n, 'bars']);
+  $('flow').innerHTML = step.map(([t, v, f], i) =>
+    `<button class="node" data-f="${f}" title="${esc(t)}: ${esc(v)}">
+      <span class="k">${i + 1}</span><span class="t">${esc(t)}</span><span class="s">${esc(v)}</span></button>`
+  ).join('<span class="arrow" aria-hidden="true">→</span>');
 }
+$('flow').addEventListener('click', e => {
+  const b = e.target.closest('.node'); if (!b) return;
+  // the own-phenotype form lives in another view, so go there before trying to focus it
+  if (b.dataset.f === 'os') { showView('own'); curTool = 'Enter your own phenotype'; drawTools(); }
+  const t = $(b.dataset.f); if (!t) return;
+  t.scrollIntoView({ block: 'center' });
+  if (/^(qa|qb|os)$/.test(b.dataset.f)) t.focus();
+});
 
 const HKEY = 'mv-history';
 let hist = [];

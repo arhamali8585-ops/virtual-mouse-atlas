@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23101214'/%3E%3Cellipse cx='16' cy='18' rx='7' ry='10' fill='%23e76624'/%3E%3Ccircle cx='10' cy='8' r='4' fill='%23338ced'/%3E%3Ccircle cx='22' cy='8' r='4' fill='%23338ced'/%3E%3C/svg%3E">
 <!-- ?v= is bumped whenever these change, so a returning visitor is never served a stale copy -->
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <header>
@@ -30,7 +30,7 @@
   <button class="rz" id="rz1" aria-label="Resize the tool panel. Left and right arrows adjust."></button>
 
   <main id="work">
-    <div id="flow" aria-label="Steps in this result"></div>
+    <div id="flow" class="pipe" aria-label="Steps in this result"></div>
 
     <section id="atlas" aria-label="Virtual mouse">
       <div class="pickers">
@@ -88,7 +88,7 @@
         <div class="acts"><button id="scrun" class="main">Run the pipeline</button><button id="screset">Reset</button></div></div>
       <p class="mute">Every step below is the real calculation on raw counts, not a saved answer. Change a setting and that step
         and everything after it go back to “not run”. Nothing you do here leaves your browser.</p>
-      <div id="scflow" aria-label="Pipeline steps"></div>
+      <div id="scflow" class="pipe" aria-label="Pipeline steps"></div>
       <p id="scstatus" role="status"></p>
       <div class="scwrap">
         <div id="scleft">
@@ -143,12 +143,12 @@
 <script src="data/diseases.js"></script>
 <script src="data/genes.js"></script>
 <script src="data/mouse.js"></script>
-<script src="data/model.js?v=3"></script>
+<script src="data/model.js?v=4"></script>
 <!-- gene names and the pipeline code; the 8 MB count matrix is fetched only when you run it -->
-<script src="data/sc/neuron1k.js?v=3"></script>
-<script src="sc.js?v=3"></script>
-<script src="scui.js?v=3"></script>
-<script src="mouse3d.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="data/sc/neuron1k.js?v=4"></script>
+<script src="sc.js?v=4"></script>
+<script src="scui.js?v=4"></script>
+<script src="mouse3d.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
