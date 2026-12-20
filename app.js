@@ -326,7 +326,7 @@ if (MOD) {
 }
 
 // ---------- workbench: tool panel, the chain of steps, and a history of results
-const VIEWS = ['atlas', 'clusters', 'own', 'singlecell', 'about'];
+const VIEWS = ['atlas', 'clusters', 'own', 'singlecell', 'directory', 'about'];
 const TOOLS = [
   ['Get data', [
     ['Load a disease', 'Search 14,407 human diseases', 'atlas', 'qb'],
@@ -354,6 +354,18 @@ const TOOLS = [
     ['Colour cells by a gene', 'Expression of any gene on the layout', 'singlecell', 'sccolour']]],
   ['Explore', [
     ['Cluster map', '11,593 diseases and 12,048 genes grouped', 'clusters', 'mapbox']]],
+  ['Resource directory', [
+    ['Search the directory', 'Every tool, portal and atlas in one search', 'directory', 'dirq'],
+    ['Catalogs of every tool', 'scRNA-tools, awesome lists, GitHub topics', 'directory', 'dirq', undefined, 0],
+    ['Core frameworks', 'Scanpy, Seurat, scverse, Bioconductor', 'directory', 'dirq', undefined, 1],
+    ['Upstream and QC', 'Cell Ranger, doublets, ambient RNA', 'directory', 'dirq', undefined, 2],
+    ['Downstream analysis', 'Integration, annotation, trajectories, DE', 'directory', 'dirq', undefined, 3],
+    ['Epigenomics and multi-omics', 'scATAC, CITE-seq, multiome, proteomics', 'directory', 'dirq', undefined, 4],
+    ['Spatial omics', 'Squidpy, deconvolution, segmentation, viewers', 'directory', 'dirq', undefined, 5],
+    ['Foundation and virtual-cell models', 'scGPT, Geneformer, State, perturbation', 'directory', 'dirq', undefined, 6],
+    ['Bulk transcriptomics', 'STAR, DESeq2, enrichment, deconvolution', 'directory', 'dirq', undefined, 7],
+    ['Data portals and atlases', 'CELLxGENE, HCA, GEO, Allen Brain', 'directory', 'dirq', undefined, 8],
+    ['Learning and communities', 'Books, courses, benchmarks, forums', 'directory', 'dirq', undefined, 9]]],
   ['Help', [
     ['Data and limits', 'Sources, method, and what it cannot tell you', 'about', 'src']]]];
 
@@ -375,7 +387,7 @@ function drawTools() {
     const keep = list.filter(t => !q || (t[0] + ' ' + t[1]).toLowerCase().includes(q));
     if (!keep.length) continue;
     h += `<div class="tcat">${cat}</div>` + keep.map(t =>
-      `<button class="tool" data-v="${t[2]}" data-f="${t[3]}" data-n="${esc(t[0])}"${t[4] === undefined ? '' : ` data-step="${t[4]}"`} aria-current="${t[0] === curTool}">${esc(t[0])}<small>${esc(t[1])}</small></button>`).join('');
+      `<button class="tool" data-v="${t[2]}" data-f="${t[3]}" data-n="${esc(t[0])}"${t[4] === undefined ? '' : ` data-step="${t[4]}"`}${t[5] === undefined ? '' : ` data-sec="${t[5]}"`} aria-current="${t[0] === curTool}">${esc(t[0])}<small>${esc(t[1])}</small></button>`).join('');
   }
   $('toollist').innerHTML = h || '<p class="mute" style="padding:6px">No tool matches.</p>';
 }
@@ -389,6 +401,8 @@ $('toollist').addEventListener('click', e => {
   // a single-cell tool runs the pipeline as far as its own step, so picking "Marker genes"
   // does the earlier steps rather than leaving the panel empty
   if (b.dataset.step !== undefined && window.SCUI) SCUI.goto(+b.dataset.step);
+  // a directory tool opens that one section rather than the whole list
+  if (b.dataset.sec !== undefined && window.DIRUI) DIRUI.show(+b.dataset.sec);
 });
 for (const [id, pane] of [['tgt', 'toolpanel'], ['hgt', 'histpanel']])
   $(id).onclick = () => { const on = $(pane).classList.toggle('open'); $(id).setAttribute('aria-expanded', on); };
@@ -477,6 +491,6 @@ $('histlist').addEventListener('click', e => {
 });
 $('histclear').onclick = () => { hist = []; try { localStorage.removeItem(HKEY); } catch { } drawHist(); };
 
-drawTools(); drawHist(); if (window.SCUI) SCUI.init();
+drawTools(); drawHist(); if (window.SCUI) SCUI.init(); if (window.DIRUI) DIRUI.init();
 loadHash(); render(); started = true; pushHist();
 }

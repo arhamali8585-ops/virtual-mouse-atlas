@@ -12,7 +12,7 @@ It runs entirely in the browser, with nothing to install and no server. To use i
 
 The interface follows the workbench pattern used by [Galaxy](https://galaxyproject.org): **tools on the left, the work in the middle, a history on the right.** No Galaxy code is used, and this is not a Galaxy server — there is no backend, no job queue and no account. Everything runs in your browser.
 
-- **Tools** are grouped as Get data, Visualise, Analyse, Single cell, Explore and Help, with a search box. There are 22.
+- **Tools** are grouped as Get data, Visualise, Analyse, Single cell, Explore, Resource directory and Help, with a search box. There are 33.
 - **The step chain** across the top of the work area shows how the result was reached: input → evidence layer → organ score → model → focused organ.
 - **History** keeps every result you open, numbered and newest first. Click one to reopen it; reopening moves it up rather than adding a copy. It is stored in your own browser and never sent anywhere.
 
@@ -29,6 +29,7 @@ The chrome is light and the plots are dark on purpose: panels, tables and tool l
 - Build your own disorder from symptoms, genes or your own organ scores, and find the closest known diseases.
 - See which organs a model expects to be involved, including organs no recorded symptom names.
 - Run a full single-cell pipeline on 1,301 real mouse brain cells, from raw counts to cell types, in your browser.
+- Search a directory of 196 single-cell, transcriptomics and multi-omics resources.
 - Copy a link that reopens the same view.
 
 ## Data
@@ -132,6 +133,28 @@ findings are ranked. For the dividing-cell cluster this returns blood and marrow
 metabolism and fat, and testes — the tissues that keep dividing in an adult. This says where a
 cell type's own genes matter when removed from the whole mouse. **It is not where these cells
 are.** The interface says so too.
+
+## Resource directory
+
+A searchable directory of **196 entries and 334 links** across 10 sections: catalogs, core
+frameworks, upstream processing, downstream analysis, epigenomics and multi-omics, spatial,
+foundation and virtual-cell models, bulk transcriptomics, data portals, and learning. Search
+runs over names, descriptions, tags and URLs at once; each section also opens on its own from
+the tool panel.
+
+These are links to other people's projects. **Nothing in the directory runs inside RUYA** —
+Scanpy, Seurat and Cell Ranger are Python and R and need a machine of their own.
+
+Every URL was requested before publishing. Of 315 unique links, 300 answered 200 straight away;
+the rest were checked by hand. The 10x Genomics pages returned 429 and biostars.org 403, which
+is rate-limiting and bot-blocking rather than breakage. Four needed real corrections:
+`awesome_spatial_omics` uses underscores, not hyphens; CellMarker lives at
+bio-bigdata.hrbmu.edu.cn; the HBC training root needs `/main/`; and DISCO now redirects to
+disco.bii.a-star.edu.sg. Three are listed without a working link and say so in the entry:
+SODB and Partek Flow have expired TLS certificates, and the Mouse Cell Atlas host was returning
+a temporary 503.
+
+Compiled by Arham Ali, 20 December 2026.
 
 ## Limits
 
