@@ -1,0 +1,37 @@
+﻿Organs: 28, HPO terms: 19254
+Diseases with at least one symptom: 12883
+Features (terms in >= 20 diseases): 3855
+Split: 8246 fit / 2061 validation / 2576 test
+Skin and hair          AUC 0.853  avg-prec 0.800  base 0.394  lambda 0.3  n+ 4023 (test 1016)   [count-only baseline 0.695]
+Skeleton               AUC 0.890  avg-prec 0.907  base 0.523  lambda 0.3  n+ 5418 (test 1348)   [count-only baseline 0.772]
+Eyes                   AUC 0.850  avg-prec 0.836  base 0.454  lambda 0.3  n+ 4729 (test 1169)   [count-only baseline 0.741]
+Forebrain              AUC 0.912  avg-prec 0.922  base 0.494  lambda 0.1  n+ 5112 (test 1272)   [count-only baseline 0.778]
+Cerebellum             AUC 0.911  avg-prec 0.702  base 0.171  lambda 0.3  n+ 1842 (test 440)   [count-only baseline 0.729]
+Brainstem              AUC 0.902  avg-prec 0.364  base 0.021  lambda 0.1  n+ 238 (test 54)   [count-only baseline 0.778]
+Olfactory bulbs        AUC 0.892  avg-prec 0.322  base 0.007  lambda 0.1  n+ 73 (test 18)   TOO FEW - not reported   [count-only baseline 0.698]
+Heart                  AUC 0.886  avg-prec 0.742  base 0.210  lambda 1  n+ 2149 (test 542)   [count-only baseline 0.757]
+Muscle                 AUC 0.913  avg-prec 0.886  base 0.425  lambda 1  n+ 4378 (test 1095)   [count-only baseline 0.764]
+Tear glands            AUC 0.995  avg-prec 0.305  base 0.001  lambda 1  n+ 11 (test 3)   TOO FEW - not reported   [count-only baseline 0.677]
+Bladder                AUC 0.853  avg-prec 0.350  base 0.050  lambda 1  n+ 515 (test 130)   [count-only baseline 0.709]
+Testes                 AUC 0.884  avg-prec 0.635  base 0.149  lambda 0.3  n+ 1449 (test 384)   [count-only baseline 0.757]
+Stomach                AUC 0.861  avg-prec 0.137  base 0.017  lambda 0.3  n+ 180 (test 43)   [count-only baseline 0.738]
+Spleen                 AUC 0.891  avg-prec 0.626  base 0.061  lambda 0.3  n+ 615 (test 157)   [count-only baseline 0.729]
+Pancreas               AUC 0.847  avg-prec 0.339  base 0.028  lambda 0.03  n+ 246 (test 73)   [count-only baseline 0.698]
+Liver                  AUC 0.923  avg-prec 0.689  base 0.115  lambda 0.3  n+ 1211 (test 295)   [count-only baseline 0.692]
+Kidneys                AUC 0.879  avg-prec 0.643  base 0.155  lambda 1  n+ 1532 (test 398)   [count-only baseline 0.734]
+Adrenal glands         AUC 0.929  avg-prec 0.482  base 0.020  lambda 0.03  n+ 179 (test 51)   [count-only baseline 0.659]
+Lungs                  AUC 0.900  avg-prec 0.678  base 0.139  lambda 0.3  n+ 1336 (test 358)   [count-only baseline 0.753]
+Ears and hearing       AUC 0.845  avg-prec 0.737  base 0.290  lambda 0.3  n+ 3060 (test 748)   [count-only baseline 0.786]
+Peripheral nerves      AUC 0.872  avg-prec 0.508  base 0.082  lambda 0.3  n+ 880 (test 211)   [count-only baseline 0.656]
+Blood vessels          AUC 0.873  avg-prec 0.787  base 0.282  lambda 0.3  n+ 2694 (test 727)   [count-only baseline 0.697]
+Blood and marrow       AUC 0.874  avg-prec 0.694  base 0.194  lambda 0.3  n+ 1916 (test 500)   [count-only baseline 0.591]
+Immune system          AUC 0.842  avg-prec 0.730  base 0.260  lambda 0.3  n+ 2725 (test 671)   [count-only baseline 0.634]
+Intestine              AUC 0.871  avg-prec 0.446  base 0.066  lambda 0.3  n+ 641 (test 171)   [count-only baseline 0.692]
+Female reproductive    AUC 0.867  avg-prec 0.531  base 0.071  lambda 0.3  n+ 678 (test 184)   [count-only baseline 0.623]
+Metabolism and fat     AUC 0.859  avg-prec 0.797  base 0.357  lambda 0.3  n+ 3708 (test 919)   [count-only baseline 0.605]
+Thyroid                AUC 0.834  avg-prec 0.403  base 0.038  lambda 0.3  n+ 472 (test 99)   [count-only baseline 0.736]
+Organs with enough cases to report: 26 of 28
+Macro-average AUC on held-out diseases: 0.8777
+Same, counting symptoms only (baseline):  0.7117
+Wrote model.js (1116 KB)
+
