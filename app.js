@@ -326,7 +326,7 @@ if (MOD) {
 }
 
 // ---------- workbench: tool panel, the chain of steps, and a history of results
-const VIEWS = ['atlas', 'clusters', 'own', 'about'];
+const VIEWS = ['atlas', 'clusters', 'own', 'singlecell', 'about'];
 const TOOLS = [
   ['Get data', [
     ['Load a disease', 'Search 14,407 human diseases', 'atlas', 'qb'],
@@ -340,6 +340,18 @@ const TOOLS = [
   ['Analyse', [
     ['Predict organ involvement', 'Organs the records may be missing', 'atlas', 'detail'],
     ['Find similar diseases', 'Nearest neighbours by symptom profile', 'atlas', 'detail']]],
+  ['Single cell', [
+    ['Load count matrix', '1,301 mouse brain cells, 13,403 genes', 'singlecell', 'scflow', 0],
+    ['Cell quality control', 'Genes, counts and mitochondrial share', 'singlecell', 'scflow', 1],
+    ['Normalise counts', 'Counts per 10,000, then log', 'singlecell', 'scflow', 2],
+    ['Find variable genes', 'Dispersion against similar abundance', 'singlecell', 'scflow', 3],
+    ['Principal components', 'Randomised SVD on scaled genes', 'singlecell', 'scflow', 4],
+    ['Neighbour graph', 'k nearest cells, shared-neighbour weights', 'singlecell', 'scflow', 5],
+    ['Cluster cells', 'Louvain communities', 'singlecell', 'scflow', 6],
+    ['t-SNE layout', 'Lay the cells out in two dimensions', 'singlecell', 'scflow', 7],
+    ['Marker genes', 'Wilcoxon rank-sum per cluster', 'singlecell', 'scflow', 8],
+    ['Markers onto the mouse', 'Cluster genes to organs, via knockouts', 'singlecell', 'scflow', 9],
+    ['Colour cells by a gene', 'Expression of any gene on the layout', 'singlecell', 'sccolour']]],
   ['Explore', [
     ['Cluster map', '11,593 diseases and 12,048 genes grouped', 'clusters', 'mapbox']]],
   ['Help', [
@@ -351,6 +363,7 @@ function showView(v) {
   for (const s of VIEWS) $(s).hidden = s !== v;
   if (v === 'atlas') { dirty = true; dispatchEvent(new Event('resize')); }
   if (v === 'clusters') drawMap();
+  if (v === 'singlecell' && window.SCUI) SCUI.redraw();
 }
 function drawTools() {
   const q = $('tq').value.trim().toLowerCase();
@@ -359,7 +372,7 @@ function drawTools() {
     const keep = list.filter(t => !q || (t[0] + ' ' + t[1]).toLowerCase().includes(q));
     if (!keep.length) continue;
     h += `<div class="tcat">${cat}</div>` + keep.map(t =>
-      `<button class="tool" data-v="${t[2]}" data-f="${t[3]}" data-n="${esc(t[0])}" aria-current="${t[0] === curTool}">${esc(t[0])}<small>${esc(t[1])}</small></button>`).join('');
+      `<button class="tool" data-v="${t[2]}" data-f="${t[3]}" data-n="${esc(t[0])}"${t[4] === undefined ? '' : ` data-step="${t[4]}"`} aria-current="${t[0] === curTool}">${esc(t[0])}<small>${esc(t[1])}</small></button>`).join('');
   }
   $('toollist').innerHTML = h || '<p class="mute" style="padding:6px">No tool matches.</p>';
 }
@@ -370,9 +383,41 @@ $('toollist').addEventListener('click', e => {
   $('toolpanel').classList.remove('open'); $('tgt').setAttribute('aria-expanded', 'false');
   const t = $(b.dataset.f);
   if (t) { t.scrollIntoView({ block: 'center' }); if (/^(qa|qb|os)$/.test(b.dataset.f)) t.focus(); }
+  // a single-cell tool runs the pipeline as far as its own step, so picking "Marker genes"
+  // does the earlier steps rather than leaving the panel empty
+  if (b.dataset.step !== undefined && window.SCUI) SCUI.goto(+b.dataset.step);
 });
 for (const [id, pane] of [['tgt', 'toolpanel'], ['hgt', 'histpanel']])
   $(id).onclick = () => { const on = $(pane).classList.toggle('open'); $(id).setAttribute('aria-expanded', on); };
+
+// ---------- draggable panel edges, remembered between visits
+// Keyboard too: the handles are buttons, so arrow keys move them for anyone not using a mouse.
+const WKEY = 'mv-widths';
+const W = { tw: 252, hw: 288 };
+try { Object.assign(W, JSON.parse(localStorage.getItem(WKEY) || '{}')); } catch { }
+const setW = () => {
+  W.tw = Math.max(170, Math.min(420, W.tw)); W.hw = Math.max(190, Math.min(460, W.hw));
+  $('shell').style.setProperty('--tw', W.tw + 'px');
+  $('shell').style.setProperty('--hw', W.hw + 'px');
+  try { localStorage.setItem(WKEY, JSON.stringify(W)); } catch { }
+  dirty = true; dispatchEvent(new Event('resize'));
+};
+setW();
+for (const [id, key, dir] of [['rz1', 'tw', 1], ['rz2', 'hw', -1]]) {
+  const h = $(id);
+  h.addEventListener('pointerdown', e => {
+    e.preventDefault(); h.setPointerCapture(e.pointerId);
+    const x0 = e.clientX, w0 = W[key];
+    const move = ev => { W[key] = w0 + (ev.clientX - x0) * dir; setW(); };
+    const up = () => { h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up); };
+    h.addEventListener('pointermove', move); h.addEventListener('pointerup', up);
+  });
+  h.addEventListener('keydown', e => {
+    const step = e.key === 'ArrowLeft' ? -16 : e.key === 'ArrowRight' ? 16 : 0;
+    if (!step) return;
+    e.preventDefault(); W[key] += step * dir; setW();
+  });
+}
 
 function flow() {
   const s = st.b, step = [];
@@ -415,6 +460,6 @@ $('histlist').addEventListener('click', e => {
 });
 $('histclear').onclick = () => { hist = []; try { localStorage.removeItem(HKEY); } catch { } drawHist(); };
 
-drawTools(); drawHist();
+drawTools(); drawHist(); if (window.SCUI) SCUI.init();
 loadHash(); render(); started = true; pushHist();
 }

@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23101214'/%3E%3Cellipse cx='16' cy='18' rx='7' ry='10' fill='%23e76624'/%3E%3Ccircle cx='10' cy='8' r='4' fill='%23338ced'/%3E%3Ccircle cx='22' cy='8' r='4' fill='%23338ced'/%3E%3C/svg%3E">
 <!-- ?v= is bumped whenever these change, so a returning visitor is never served a stale copy -->
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <header>
@@ -26,6 +26,8 @@
     <input id="tq" type="search" autocomplete="off" placeholder="Search tools">
     <div id="toollist"></div>
   </aside>
+
+  <button class="rz" id="rz1" aria-label="Resize the tool panel. Left and right arrows adjust."></button>
 
   <main id="work">
     <div id="flow" aria-label="Steps in this result"></div>
@@ -81,6 +83,29 @@
       <div class="acts"><button id="go" class="main">Show on the mouse</button><button id="clr">Clear</button><button id="share">Copy link to this view</button></div>
     </section>
 
+    <section id="singlecell" aria-label="Single-cell analysis" hidden>
+      <div class="head"><h2>Single-cell analysis, run in your browser</h2>
+        <div class="acts"><button id="scrun" class="main">Run the pipeline</button><button id="screset">Reset</button></div></div>
+      <p class="mute">Every step below is the real calculation on raw counts, not a saved answer. Change a setting and that step
+        and everything after it go back to “not run”. Nothing you do here leaves your browser.</p>
+      <div id="scflow" aria-label="Pipeline steps"></div>
+      <p id="scstatus" role="status"></p>
+      <div class="scwrap">
+        <div id="scleft">
+          <div id="scparam"></div>
+          <label for="sccolour">Colour cells by
+            <select id="sccolour">
+              <option value="cluster">Cluster</option>
+              <option value="gene">A gene…</option>
+              <option value="genes">Genes detected</option>
+              <option value="mito">Mitochondrial %</option>
+            </select></label>
+          <canvas id="scplot" aria-label="Each dot is one cell, laid out by t-SNE and coloured by cluster."></canvas>
+        </div>
+        <div id="scout"></div>
+      </div>
+    </section>
+
     <section id="about" aria-label="Data and limits" hidden>
       <h2>What this is built from</h2>
       <div id="src"></div>
@@ -89,12 +114,14 @@
           <p><b>Human symptoms:</b> each symptom recorded for a disease is linked to organs through the Human Phenotype Ontology. Rare, specific symptoms count more than common ones, and frequent symptoms count more than occasional ones. The most affected organ is set to 100.</p>
           <p><b>Mouse experiments:</b> for the genes linked to a disease, the tool counts abnormal findings in mice with that gene changed, from published studies and from standard knockout tests. The organ with the most findings is set to 100.</p>
           <p><b>The model:</b> one logistic regression per organ, predicting whether that organ is involved. Before training, every symptom that names the organ is removed, so the model must infer involvement from the rest of the phenotype instead of reading off the answer. Diseases are split 80/20; the penalty strength is chosen on a slice of the training half only, and the held-out fifth is scored once.</p>
+          <p><b>Single cell:</b> 1,301 E18.5 mouse brain cells from a public 10x Genomics dataset. Quality control, normalisation, variable genes, PCA by randomised SVD, a shared-neighbour graph, Louvain communities, t-SNE and Wilcoxon marker genes all run in your browser on the raw counts. Genes detected in fewer than 10 cells were dropped when packing the file, keeping 99.6% of the counts. The clustering is Louvain, not Leiden, and the layout is t-SNE, not UMAP. Scanpy and Seurat need a server and are not used; this is the same pipeline written from scratch.</p>
           <p><b>Clusters:</b> diseases are compared by their full symptom profiles and genes by their mouse findings. Close neighbours are linked and grouped with the Louvain method, then laid out with t-SNE. Distances between far-apart islands on the map carry no meaning.</p></div>
         <div><h3>What it cannot tell you</h3>
           <p>Scores show where evidence has been recorded, not how severe a disease is. Well-studied organs and diseases have more evidence, so a dark organ can mean “not affected” or “not studied”.</p>
           <p>The dots fill each organ in proportion to its score. They are not measured cells, and their positions are random. The anatomy is one real healthy mouse; organ shapes do not change with disease.</p>
           <p>Muscle is drawn on the jaw muscles only, because the source anatomy labels no others. Some tissues, such as the intestine and blood, have no 3D shape here and appear only in the bars.</p>
           <p>A prediction is a guess about what the records may be missing, not evidence that an organ is affected. An organ can score high simply because the diseases it resembles are better studied.</p>
+          <p>In the single-cell tool, mapping a cluster's marker genes to organs shows where those genes matter when removed from the whole mouse. It does not show where those cells are.</p>
           <p>This is a research and teaching tool. Do not use it for diagnosis or treatment.</p></div>
       </div>
       <p id="check"></p>
@@ -102,6 +129,8 @@
       <p>The side-by-side whole-body view was inspired by <a href="https://doi.org/10.1038/s41586-026-10535-2">MouseMapper</a> (Kaltenecker et al., Nature 2026). This project is independent, uses none of its images, models or code, and is not endorsed by its authors. The workbench layout follows the pattern used by <a href="https://galaxyproject.org" rel="noopener">Galaxy</a>; no Galaxy code is used.</p>
     </section>
   </main>
+
+  <button class="rz" id="rz2" aria-label="Resize the history panel. Left and right arrows adjust."></button>
 
   <aside id="histpanel" aria-label="History">
     <div class="hhead"><h2>History</h2><button id="histclear" class="small">Clear</button></div>
@@ -114,8 +143,12 @@
 <script src="data/diseases.js"></script>
 <script src="data/genes.js"></script>
 <script src="data/mouse.js"></script>
-<script src="data/model.js?v=2"></script>
-<script src="mouse3d.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="data/model.js?v=3"></script>
+<!-- gene names and the pipeline code; the 8 MB count matrix is fetched only when you run it -->
+<script src="data/sc/neuron1k.js?v=3"></script>
+<script src="sc.js?v=3"></script>
+<script src="scui.js?v=3"></script>
+<script src="mouse3d.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

@@ -12,11 +12,13 @@ It runs entirely in the browser, with nothing to install and no server. To use i
 
 The interface follows the workbench pattern used by [Galaxy](https://galaxyproject.org): **tools on the left, the work in the middle, a history on the right.** No Galaxy code is used, and this is not a Galaxy server — there is no backend, no job queue and no account. Everything runs in your browser.
 
-- **Tools** are grouped as Get data, Visualise, Analyse, Explore and Help, with a search box.
+- **Tools** are grouped as Get data, Visualise, Analyse, Single cell, Explore and Help, with a search box. There are 22.
 - **The step chain** across the top of the work area shows how the result was reached: input → evidence layer → organ score → model → focused organ.
 - **History** keeps every result you open, numbered and newest first. Click one to reopen it; reopening moves it up rather than adding a copy. It is stored in your own browser and never sent anywhere.
 
-On a narrow screen the two side panels become drawers behind the Tools and History buttons.
+Both side panels can be dragged wider or narrower, by mouse or with the arrow keys, and the widths are remembered. On a narrow screen they become drawers behind the Tools and History buttons.
+
+The chrome is light and the plots are dark on purpose: panels, tables and tool lists are dense text and read better on paper, while the mouse and the cell layouts are luminous objects that belong on near-black.
 
 ## What you can do
 
@@ -26,6 +28,7 @@ On a narrow screen the two side panels become drawers behind the Tools and Histo
 - Click an organ to see the evidence behind its score.
 - Build your own disorder from symptoms, genes or your own organ scores, and find the closest known diseases.
 - See which organs a model expects to be involved, including organs no recorded symptom names.
+- Run a full single-cell pipeline on 1,301 real mouse brain cells, from raw counts to cell types, in your browser.
 - Copy a link that reopens the same view.
 
 ## Data
@@ -39,6 +42,7 @@ RUYA reads 3,351,981 records. Files were downloaded on 18 December 2026.
 | [Mouse Genome Informatics](https://www.informatics.jax.org) | Published mouse findings, disease genes, human-mouse gene pairs, Mammalian Phenotype Ontology | 286,424 findings | CC BY 4.0 |
 | [Human Phenotype Ontology](https://hpo.jax.org), release 2026-12-09 | Disease symptoms and genes, from OMIM, Orphanet and DECIPHER entries | 623,026 | HPO terms of use |
 | [Digimouse](https://neuroimage.usc.edu/neuro/Digimouse) | Mouse anatomy | 1 atlas | CC BY-SA 4.0 |
+| [10x Genomics](https://www.10xgenomics.com/datasets) `neuron_1k_v3` | Single-cell counts, 1,301 E18.5 mouse brain cells | 4,220,492 counts | 10x public dataset |
 
 "Records" are individual rows, not separate studies. About 675,000 of the IMPC tests, such as body size and survival, do not belong to one organ; they count towards a gene's test total but not towards any organ.
 
@@ -71,6 +75,63 @@ The task is only meaningful if the model cannot read the answer off its input. S
 The second row matters: a disease with many symptoms is likelier to involve *any* organ, so symptom count alone scores 0.712. The model's margin over that is what it has actually learnt about phenotype structure. Per-organ AUC ranges from 0.83 (thyroid) to 0.93 (adrenal glands) and is shown in each row's tooltip. Full log: [`data/model-log.txt`](data/model-log.txt).
 
 A prediction says the records may be incomplete. It is not evidence that an organ is affected.
+
+## Single-cell analysis
+
+A full single-cell pipeline runs in the browser, on raw counts, with no server. Every step is the
+real calculation: change a setting and that step and everything after it go back to "not run",
+because a cluster count computed from different variable genes is a different answer.
+
+**The data.** 1,301 brain cells from an E18.5 mouse, sequenced by 10x Genomics on Chromium v3 and
+published by them. 4,220,492 non-zero counts over 31,053 genes. Genes detected in fewer than 10
+cells are dropped when packing, which keeps 13,403 genes and 4,205,317 counts — **99.6% of the
+data**. The file is 8.0 MB, 3.5 MB compressed, and is fetched only when you run the pipeline.
+
+An earlier cut kept the 4,000 most-detected genes instead. That looks tidier and is wrong: it sets
+the bar at 420 cells and deletes exactly the rare, cell-type-specific genes the marker step exists
+to find. The detection floor replaced it.
+
+**The steps.** Quality control (genes, counts and mitochondrial share per cell) → filtering →
+counts per 10,000 and log → variable genes by dispersion, standardised within bins of similar mean
+→ z-scaling with clipping → PCA → k-nearest-neighbour graph with shared-neighbour (Jaccard) weights
+→ Louvain communities → t-SNE → marker genes by Wilcoxon rank-sum with Benjamini-Hochberg
+correction → marker genes mapped to organs through the atlas's mouse knockout data.
+
+PCA uses randomised SVD with two power iterations. The exact alternative is a 1,301 × 1,301 Gram
+matrix costing about 1.7 billion operations, which is why most browser tools skip PCA entirely.
+Here it takes 3 seconds. The whole pipeline takes about 25 seconds, t-SNE being 15 of them; the
+layout is drawn every 25 iterations so you watch it converge.
+
+**Two names this does not use.** The clustering is Louvain, not Leiden: Leiden adds a refinement
+pass guaranteeing well-connected communities, which is not implemented. The layout is t-SNE, not
+UMAP. Scanpy, Seurat and CellRanger are Python and R and cannot run in a browser at all; this is
+the same pipeline written from scratch in JavaScript, not those packages.
+
+**Does it work?** At the default settings it finds 17 clusters, modularity 0.840, and recovers the
+known biology of the embryonic mouse cortex without being told any of it:
+
+| Cluster | Top markers | Known cell type |
+|---|---|---|
+| 9 | Mki67, Top2a, Birc5, Pclaf, Smc2 | dividing cells |
+| 7, 10 | **Eomes** (Tbr2), Neurog2, Mdk | intermediate progenitors |
+| 16 | **Hopx**, Ttyh1, Ndrg2, Vcam1 | radial glia |
+| 4 | Vim, Dbi, Mfge8, Qk | glial progenitors |
+| 3 | Sox11, Igfbpl1, Rnd2, Unc5d | newborn migrating neurons |
+| 0, 2 | **Satb2**, Bcl11a, Cnr1, Mef2c | upper-layer cortical neurons |
+| 8 | **Bcl11b** (Ctip2), **Tbr1**, Meis2 | deep-layer cortical neurons |
+| 1 | **Lhx6**, Maf, Arx, Nxph1 | MGE-derived interneurons |
+| 11, 12 | **Dlx1**, **Dlx2**, **Gad2**, Sp9 | GABAergic interneurons |
+| 15 | **Trp73**, **Reln**, Nhlh2 | Cajal-Retzius cells |
+
+Cajal-Retzius cells are 14 cells out of 1,040, and the pipeline separates them with their exact
+textbook signature. That is the check that matters, not the modularity number.
+
+**The organ step, and what it does not mean.** For a selected cluster, its marker genes are looked
+up among the atlas's mouse genes, and the organs where removing those genes produced abnormal
+findings are ranked. For the dividing-cell cluster this returns blood and marrow, immune system,
+metabolism and fat, and testes — the tissues that keep dividing in an adult. This says where a
+cell type's own genes matter when removed from the whole mouse. **It is not where these cells
+are.** The interface says so too.
 
 ## Limits
 
