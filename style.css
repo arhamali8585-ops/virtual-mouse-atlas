@@ -2,8 +2,41 @@
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip}
-header,section{padding-inline:max(16px,3vw)}
-header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 24px;padding-block:18px 10px}
+header{padding-inline:max(16px,3vw)}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 24px;padding-block:14px 12px;border-bottom:1px solid var(--line)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* ---- workbench: tools on the left, work in the middle, history on the right */
+#shell{display:grid;grid-template-columns:252px minmax(0,1fr) 288px;gap:0;align-items:start}
+#toolpanel,#histpanel{position:sticky;top:0;height:100vh;overflow:auto;background:#0c0e10;padding:16px 14px 28px}
+#toolpanel{border-right:1px solid var(--line)}
+#histpanel{border-left:1px solid var(--line)}
+#toolpanel h2,#histpanel h2{font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:0 0 10px}
+#tq{width:100%;min-height:38px;padding:6px 10px;font-size:14px;margin-bottom:12px}
+.tcat{font-size:13px;font-weight:650;color:var(--mute);margin:14px 0 4px;padding-inline:6px}
+.tool{display:block;width:100%;text-align:left;border:0;border-radius:7px;background:none;padding:7px 9px;min-height:0;font-size:14.5px;line-height:1.3}
+.tool small{display:block;color:var(--mute);font-size:12.5px;line-height:1.3;margin-top:1px}
+.tool:hover{background:#1b1f23}
+.tool[aria-current=true]{background:#1d2a38;box-shadow:inset 2px 0 0 var(--a)}
+#work{padding:0 max(16px,2vw) 40px;min-width:0}
+#work>section{padding-block:18px 10px}
+#clusters,#own,#about{border-top:0}
+
+/* ---- the chain of steps behind what is shown */
+#flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:12px 0 2px;font-size:13px;color:var(--mute);min-height:20px}
+#flow .s{background:#15191d;border:1px solid var(--line);border-radius:14px;padding:3px 11px;white-space:nowrap}
+#flow .s.on{border-color:#4c6076;color:var(--ink)}
+#flow .ar{opacity:.55}
+
+/* ---- history */
+.hhead{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.small{min-height:30px;padding:3px 10px;font-size:13px}
+#histnote{font-size:13px;margin:0 0 10px;line-height:1.35}
+.hitem{display:grid;grid-template-columns:26px 1fr;gap:9px;width:100%;text-align:left;border:1px solid var(--line);background:#101316;border-radius:8px;padding:8px 10px;margin-bottom:7px;min-height:0;line-height:1.3;font-size:14px}
+.hitem .n{color:var(--mute);font-variant-numeric:tabular-nums;font-size:13px}
+.hitem small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+.hitem:hover{border-color:#5a6068}
+.hitem[aria-current=true]{border-color:var(--a);background:#131a22}
 h1{font-size:28px;line-height:1.1;margin:0;font-weight:650;letter-spacing:-.01em}
 header p{margin:0;color:var(--mute);flex:1 1 300px}
 nav{display:flex;flex-wrap:wrap;gap:4px 18px}
@@ -82,6 +115,9 @@ label{font-size:14px;color:var(--mute);display:block}
 #src b{display:block;font-size:30px;line-height:1.1;font-weight:620}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:40px}.two p{max-width:65ch}
 
+.pane{display:none;min-height:36px;padding:5px 12px;font-size:14px}
+@media(max-width:1180px){#shell{grid-template-columns:216px minmax(0,1fr)}#histpanel{display:none}#histpanel.open{display:block;position:fixed;top:0;right:0;bottom:0;width:min(320px,86vw);height:100vh;z-index:40;box-shadow:-14px 0 34px #000a}#hgt{display:block}}
+@media(max-width:860px){#shell{grid-template-columns:minmax(0,1fr)}#toolpanel{display:none}#toolpanel.open{display:block;position:fixed;top:0;left:0;bottom:0;width:min(300px,86vw);height:100vh;z-index:40;box-shadow:14px 0 34px #000a}#tgt{display:block}}
 @media(max-width:1000px){.stage,.mapwrap{grid-template-columns:minmax(0,1fr)}#bars{height:auto}#barlist{max-height:380px}#cl{height:auto;max-height:420px}#detail{grid-template-columns:minmax(0,1fr)}.form,.two{grid-template-columns:minmax(0,1fr)}.pickers{grid-template-columns:1fr 1fr}.pickers .seg{grid-column:1/-1}.seg button{flex:1}}
 @media(max-width:600px){#mapbox{height:460px}#view{height:500px}.name{font-size:14px}.tools{gap:4px}.tools button{padding:6px 9px;font-size:14px}.pickers{gap:8px}h1{font-size:24px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}

@@ -8,6 +8,16 @@ Put any disease, gene or set of symptoms on a 3D virtual mouse and see which org
 
 It runs entirely in the browser, with nothing to install and no server. To use it offline, download the repository and open `index.html`.
 
+## How it is laid out
+
+The interface follows the workbench pattern used by [Galaxy](https://galaxyproject.org): **tools on the left, the work in the middle, a history on the right.** No Galaxy code is used, and this is not a Galaxy server — there is no backend, no job queue and no account. Everything runs in your browser.
+
+- **Tools** are grouped as Get data, Visualise, Analyse, Explore and Help, with a search box.
+- **The step chain** across the top of the work area shows how the result was reached: input → evidence layer → organ score → model → focused organ.
+- **History** keeps every result you open, numbered and newest first. Click one to reopen it; reopening moves it up rather than adding a copy. It is stored in your own browser and never sent anywhere.
+
+On a narrow screen the two side panels become drawers behind the Tools and History buttons.
+
 ## What you can do
 
 - Search 14,407 diseases and 16,337 mouse genes.

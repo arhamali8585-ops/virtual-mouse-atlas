@@ -111,7 +111,7 @@ function combo(input, list, pool, pick, healthy) {
   list.addEventListener('click', e => { const l = e.target.closest('[data-i]'); if (l) take(+l.dataset.i); });
 }
 const label = () => { $('qa').value = nameOf(st.a); $('qb').value = nameOf(st.b); };
-const choose = (side, k, i) => { st[side] = k === 'n' ? { k: 'n' } : { k, i }; st.organ = -1; if (k === 'd' || k === 'g') { st.map = k; st.cl = -1; } render(); };
+const choose = (side, k, i) => { st[side] = k === 'n' ? { k: 'n' } : { k, i }; st.organ = -1; if (k === 'd' || k === 'g') { st.map = k; st.cl = -1; } showView('atlas'); render(); };
 combo($('qa'), $('la'), base, x => choose('a', x[1], x[2]), true);
 combo($('qb'), $('lb'), base, x => choose('b', x[1], x[2]), false);
 
@@ -124,7 +124,7 @@ function render() {
   label(); $('na').textContent = nameOf(st.a); $('nb').textContent = nameOf(st.b);
   for (const [id, on] of [['lh', st.layer === 'h'], ['lm', st.layer === 'm'], ['md', st.map === 'd'], ['mg', st.map === 'g']]) $(id).setAttribute('aria-pressed', on);
   if (api) { api.state.score = [pa.score, pb.score]; api.state.sel = st.organ; }
-  bars(); detail(); clusters(); $('co').value = st.by; dirty = true; drawMap(); saveHash();
+  bars(); detail(); clusters(); $('co').value = st.by; dirty = true; drawMap(); saveHash(); flow(); pushHist();
 }
 const modeText = { h: 'recorded human symptoms', m: 'mouse experiments', own: 'the scores you entered', none: 'no organ evidence' };
 function bars() {
@@ -285,7 +285,7 @@ $('go').onclick = () => {
   for (const l of $('oo').value.split('\n').map(s => s.trim()).filter(Boolean)) { const m = l.match(/^(.+?)[\s,;:\t]+(\d+(?:\.\d+)?)\s*%?$/), q = m && m[1].trim().toLowerCase(), i = q ? O.findIndex(x => x.n.toLowerCase() === q || x.k === q || x.n.toLowerCase().startsWith(q) || x.n.toLowerCase() === q + 's') : -1; if (i < 0) bad.push(l); else o.push([i, +m[2]]); }
   $('oerr').textContent = bad.length ? `Not understood: ${bad.join('; ')}. Write an organ name from the bars, then a number from 0 to 100.` : !o.length && !own.t.length && !own.g.length ? 'Add at least one symptom, gene or organ score first.' : '';
   if ($('oerr').textContent) return;
-  st.b = { k: 'c', n: $('on').value.trim(), t: [...own.t], g: [...own.g], o }; st.organ = -1; st.map = 'd'; st.cl = -1; if (!own.t.length && own.g.length) st.layer = 'm'; else st.layer = 'h'; render(); $('atlas').scrollIntoView();
+  st.b = { k: 'c', n: $('on').value.trim(), t: [...own.t], g: [...own.g], o }; st.organ = -1; st.map = 'd'; st.cl = -1; if (!own.t.length && own.g.length) st.layer = 'm'; else st.layer = 'h'; showView('atlas'); curTool = 'Whole-body view'; drawTools(); render(); $('atlas').scrollIntoView();
 };
 $('clr').onclick = () => { own.t = []; own.g = []; $('on').value = $('oo').value = ''; $('oerr').textContent = ''; chips(); };
 
@@ -325,5 +325,96 @@ if (MOD) {
     + `${nm(worst)} at ${worst.auc.toFixed(2)}. The other ${MOD.organs.length - ok.length} organs have too few recorded cases to score, so no prediction is shown for them.`;
 }
 
-loadHash(); render(); started = true;
+// ---------- workbench: tool panel, the chain of steps, and a history of results
+const VIEWS = ['atlas', 'clusters', 'own', 'about'];
+const TOOLS = [
+  ['Get data', [
+    ['Load a disease', 'Search 14,407 human diseases', 'atlas', 'qb'],
+    ['Load a mouse gene', 'Search 16,337 genes with mouse data', 'atlas', 'qb'],
+    ['Enter your own phenotype', 'Symptoms, genes or your own organ scores', 'own', 'os']]],
+  ['Visualise', [
+    ['Whole-body view', 'Both mice, rotate and zoom', 'atlas', 'view'],
+    ['Organ chart', 'All 28 organs ranked by score', 'atlas', 'bars'],
+    ['Compare two side by side', 'Put a second subject on the left mouse', 'atlas', 'qa'],
+    ['Switch evidence layer', 'Human symptoms or mouse experiments', 'atlas', 'lh']]],
+  ['Analyse', [
+    ['Predict organ involvement', 'Organs the records may be missing', 'atlas', 'detail'],
+    ['Find similar diseases', 'Nearest neighbours by symptom profile', 'atlas', 'detail']]],
+  ['Explore', [
+    ['Cluster map', '11,593 diseases and 12,048 genes grouped', 'clusters', 'mapbox']]],
+  ['Help', [
+    ['Data and limits', 'Sources, method, and what it cannot tell you', 'about', 'src']]]];
+
+let curView = 'atlas', curTool = 'Load a disease';
+function showView(v) {
+  curView = v;
+  for (const s of VIEWS) $(s).hidden = s !== v;
+  if (v === 'atlas') { dirty = true; dispatchEvent(new Event('resize')); }
+  if (v === 'clusters') drawMap();
+}
+function drawTools() {
+  const q = $('tq').value.trim().toLowerCase();
+  let h = '';
+  for (const [cat, list] of TOOLS) {
+    const keep = list.filter(t => !q || (t[0] + ' ' + t[1]).toLowerCase().includes(q));
+    if (!keep.length) continue;
+    h += `<div class="tcat">${cat}</div>` + keep.map(t =>
+      `<button class="tool" data-v="${t[2]}" data-f="${t[3]}" data-n="${esc(t[0])}" aria-current="${t[0] === curTool}">${esc(t[0])}<small>${esc(t[1])}</small></button>`).join('');
+  }
+  $('toollist').innerHTML = h || '<p class="mute" style="padding:6px">No tool matches.</p>';
+}
+$('tq').addEventListener('input', drawTools);
+$('toollist').addEventListener('click', e => {
+  const b = e.target.closest('.tool'); if (!b) return;
+  curTool = b.dataset.n; showView(b.dataset.v); drawTools();
+  $('toolpanel').classList.remove('open'); $('tgt').setAttribute('aria-expanded', 'false');
+  const t = $(b.dataset.f);
+  if (t) { t.scrollIntoView({ block: 'center' }); if (/^(qa|qb|os)$/.test(b.dataset.f)) t.focus(); }
+});
+for (const [id, pane] of [['tgt', 'toolpanel'], ['hgt', 'histpanel']])
+  $(id).onclick = () => { const on = $(pane).classList.toggle('open'); $(id).setAttribute('aria-expanded', on); };
+
+function flow() {
+  const s = st.b, step = [];
+  step.push(['Input', s.k === 'd' ? 'disease' : s.k === 'g' ? 'mouse gene' : s.k === 'c' ? 'your phenotype' : 'none', nameOf(s)]);
+  if (st.a.k !== 'n') step.push(['Compare', 'second subject', nameOf(st.a)]);
+  step.push(['Evidence', '', modeText[pb.mode]]);
+  step.push(['Organ score', '', O.length + ' organs']);
+  if (MOD && symptoms(s).length) step.push(['Model', '', 'organ prediction']);
+  if (st.organ >= 0) step.push(['Focus', '', O[st.organ].n]);
+  $('flow').innerHTML = step.map(x => `<span class="s on">${x[0]}: ${esc(x[2])}</span>`).join('<span class="ar">→</span>');
+}
+
+const HKEY = 'mv-history';
+let hist = [];
+try { hist = JSON.parse(localStorage.getItem(HKEY) || '[]').slice(0, 40); } catch { hist = []; }
+function drawHist() {
+  $('histnote').textContent = hist.length
+    ? 'Every result you open is kept here, newest first. Click one to reopen it.'
+    : 'Nothing yet. Run a tool and the results appear here.';
+  $('histlist').innerHTML = hist.map((x, i) =>
+    `<button class="hitem" data-h="${esc(x.h)}" aria-current="${x.h === mine}"><span class="n">${hist.length - i}</span><span>${esc(x.label)}<small>${esc(x.sub)}</small></span></button>`).join('');
+}
+function pushHist() {
+  if (!started) return;
+  const sub = st.b.k === 'd' ? D[st.b.i][0] : st.b.k === 'g' ? 'mouse gene' : st.b.k === 'c' ? 'your phenotype' : 'no disease';
+  if (!hist[0] || hist[0].h !== mine) {
+    hist = hist.filter(x => x.h !== mine);                 // reopening moves it up, not a copy
+    hist.unshift({ h: mine, label: nameOf(st.b), sub: sub + (st.a.k !== 'n' ? ' · vs ' + nameOf(st.a) : '') });
+    hist = hist.slice(0, 40);
+    try { localStorage.setItem(HKEY, JSON.stringify(hist)); } catch { }
+  }
+  drawHist();
+}
+$('histlist').addEventListener('click', e => {
+  const b = e.target.closest('[data-h]'); if (!b) return;
+  showView('atlas'); curTool = 'Load a disease'; drawTools();
+  $('histpanel').classList.remove('open'); $('hgt').setAttribute('aria-expanded', 'false');
+  if (b.dataset.h === mine) return;
+  location.hash = b.dataset.h.replace(/^#/, '');
+});
+$('histclear').onclick = () => { hist = []; try { localStorage.removeItem(HKEY); } catch { } drawHist(); };
+
+drawTools(); drawHist();
+loadHash(); render(); started = true; pushHist();
 }
