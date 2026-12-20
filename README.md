@@ -1,6 +1,6 @@
-# Virtual mouse atlas
+# RUYA — Virtual Mouse Atlas
 
-**[Open the atlas](https://arhamali8585-ops.github.io/virtual-mouse-atlas/)**
+**[Open RUYA](https://arhamali8585-ops.github.io/virtual-mouse-atlas/)**
 
 Put any disease, gene or set of symptoms on a 3D virtual mouse and see which organs are affected. Compare two side by side, and explore a cluster map of 11,593 diseases and 12,048 mouse genes.
 
@@ -30,7 +30,7 @@ On a narrow screen the two side panels become drawers behind the Tools and Histo
 
 ## Data
 
-The atlas reads 3,351,981 records. Files were downloaded on 18 December 2026.
+RUYA reads 3,351,981 records. Files were downloaded on 18 December 2026.
 
 | Source | Used for | Records | Terms |
 |---|---|---|---|
