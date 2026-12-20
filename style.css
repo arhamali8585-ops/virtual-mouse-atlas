@@ -51,7 +51,11 @@ label{font-size:14px;color:var(--mute);display:block}
 #barlist i{display:block;height:7px;border-radius:0 4px 4px 0;min-width:1px}
 #barlist .t{display:grid;gap:2px}#barlist .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
 
-#detail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;padding-block:22px 34px}
+#detail{display:grid;grid-template-columns:repeat(auto-fit,minmax(232px,1fr));gap:28px;padding-block:22px 34px}
+#detail li.pr{display:grid;grid-template-columns:1fr 46px;gap:2px 10px}
+#detail li.pr .b{grid-column:1/-1;height:6px;border-radius:0 3px 3px 0;background:#2b3238;min-width:1px}
+#detail li.pr .b i{display:block;height:100%;border-radius:0 3px 3px 0}
+#detail li.pr .new{color:#f2c744}
 #detail h2{font-size:19px}#detail p{margin:4px 0}
 #detail ul{margin:6px 0 0;padding:0;list-style:none}
 #detail li{padding:5px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;line-height:1.35}

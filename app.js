@@ -29,6 +29,36 @@ const lab = ids => { const raw = Array(NO).fill(0), tests = Array(NO).fill(0), s
 const symptoms = s => s.k === 'd' ? parts(D[s.i]) : s.k === 'c' ? s.t.map(t => [t, 1]) : [];
 const genesOf = s => s.k === 'd' ? D[s.i][7] : s.k === 'g' ? [s.i] : s.k === 'c' ? s.g : [];
 const nameOf = s => s.k === 'd' ? D[s.i][1] : s.k === 'g' ? G[s.i][0] + ' changed' : s.k === 'c' ? s.n || 'Your disorder' : 'Healthy mouse';
+// ---------- organ prediction. One logistic model per organ, trained by pipeline/Predict.cs.
+// For organ o the model never sees a symptom that names o, so it has to infer involvement
+// from the rest of the phenotype rather than read it off the input.
+const MOD = window.MV_MODEL;
+const okey = new Map(O.map((o, i) => [o.k, i]));
+let vcol = null, mw = null;
+const modReady = () => {                           // built on first use: termBy comes later in this file
+  if (vcol || !MOD) return !!vcol;
+  vcol = new Map(); mw = [];
+  MOD.terms.forEach((id, i) => { const t = termBy.get(id); if (t !== undefined) vcol.set(t, i); });
+  for (const g of MOD.organs) { const m = new Map(); for (let k = 0; k < g.w.length; k += 2) m.set(g.w[k], g.w[k + 1]); mw.push(m); }
+  return true;
+};
+function predict(list) {
+  if (!MOD || !list.length || !modReady()) return [];
+  const out = [];
+  MOD.organs.forEach((g, gi) => {
+    const o = okey.get(g.k);
+    if (!g.ok || o === undefined) return;          // too few cases to score honestly
+    const cols = new Set();
+    for (const [t] of list) {
+      if (T[t][2] >> o & 1) continue;              // this symptom names the organ: drop it
+      for (const a of up(t)) { const c = vcol.get(a); if (c !== undefined) cols.add(c); }
+    }
+    let z = g.b;
+    for (const c of cols) { const w = mw[gi].get(c); if (w) z += w; }
+    out.push({ o, p: 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, z)))), auc: g.auc, base: g.base });
+  });
+  return out.sort((x, y) => y.p - x.p);
+}
 function profile(s, layer) {
   if (s.k === 'n') return { mode: 'none', score: Array(NO).fill(0), raw: [] };
   if (s.k === 'c' && s.o.length) { const raw = Array(NO).fill(0); for (const [o, v] of s.o) raw[o] = Math.max(0, Math.min(100, v)); return { mode: 'own', raw, score: raw.map(v => v / 100) }; }
@@ -123,6 +153,24 @@ function detail() {
   const v = s.k === 'd' && s.i < M.nd ? vec[s.i] : s.k === 'c' && s.t.length ? unit(spread(symptoms(s))) : null;
   st.near = v ? alike(v, s.k === 'd' ? s.i : -1, 10) : [];
   h += v ? `<p>By shared symptoms, out of ${num(M.nd)}:</p><ul>${st.near.map(([c, i]) => `<li>${btn('d', i, D[i][1])}<span>${Math.round(c * 100)}% alike</span></li>`).join('')}</ul>` : '<p>Needs at least one symptom' + (s.k === 'd' ? ' list. This disease has too few recorded symptoms.' : '. Add some under “Build your own”.') + '</p>';
+  h += '</div><div><h2>What the model expects</h2>';
+  const sy = symptoms(s);
+  if (!MOD) h += '<p>The model did not load.</p>';
+  else if (!sy.length) h += `<p>Needs at least one symptom${s.k === 'd' ? '. None are recorded for this disease.' : '. Add some under “Build your own”.'}</p>`;
+  else {
+    const hr = human(sy).raw, pr = predict(sy), fresh = pr.filter(r => r.p >= .5 && !hr[r.o]);
+    h += `<p class="mute">Judged only from symptoms that do not name the organ, so this is a prediction rather than a restatement. Trained on ${num(MOD.nTrain)} other diseases.</p>`;
+    h += '<ul>' + pr.slice(0, 10).map(r => {
+      // flagged only when the model expects the organ AND no recorded symptom names it
+      const flag = !hr[r.o] && r.p >= .5, pct = Math.round(r.p * 100);
+      return `<li class="pr" title="Held-out AUC for this organ ${r.auc.toFixed(2)}; ${Math.round(r.base * 100)}% of diseases involve it">`
+        + `<span>${O[r.o].n}${flag ? ' <span class="mute">(not recorded)</span>' : ''}</span><span class="v ${flag ? 'new' : ''}">${pct}%</span>`
+        + `<span class="b"><i style="width:${pct}%;background:${flag ? '#f2c744' : B}"></i></span></li>`;
+    }).join('') + '</ul>';
+    h += fresh.length
+      ? `<p class="mute" style="margin-top:8px">Marked “not recorded”: the model expects involvement, but no recorded symptom names that organ. Worth a look, not a finding.</p>`
+      : '<p class="mute" style="margin-top:8px">Every organ the model expects already has a recorded symptom.</p>';
+  }
   $('detail').innerHTML = h + '</div>';
 }
 $('detail').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) choose('b', b.dataset.k, +b.dataset.i); });
@@ -267,6 +315,15 @@ $('share').onclick = async () => { const u = location.href.split('#')[0] + mine;
 const R = M.records, pc = v => Math.round(v * 100) + '%';
 $('src').innerHTML = [[R.total, 'records read in total'], [R.tests, `statistical tests on knockout mice, from ${M.centres.length} research centres (<a href="https://www.mousephenotype.org">IMPC</a>, CC BY 4.0)`], [R.mgi, 'published mouse findings (<a href="https://www.informatics.jax.org">Mouse Genome Informatics</a>, CC BY 4.0)'], [R.hpoa + R.g2p, 'human disease, gene and symptom links (<a href="https://hpo.jax.org">Human Phenotype Ontology</a>)'], [M.nd, 'diseases with enough symptoms to cluster'], [1, 'real mouse anatomy (<a href="https://neuroimage.usc.edu/neuro/Digimouse">Digimouse</a>, CC BY-SA 4.0)']].map(x => `<div><b>${num(x[0])}</b>${x[1]}</div>`).join('');
 $('check').textContent = `Check on the clusters: two diseases linked to the same gene land in the same cluster ${pc(M.check.dObs)} of the time, against ${pc(M.check.dExp)} expected by chance. Two mouse genes linked to the same disease do so ${pc(M.check.gObs)} of the time, against ${pc(M.check.gExp)} by chance. Gene information was not used to cluster diseases, though related entries can share wording from the same sources.`;
+
+if (MOD) {
+  const ok = MOD.organs.filter(g => g.ok), best = ok.slice().sort((a, b) => b.auc - a.auc)[0], worst = ok.slice().sort((a, b) => a.auc - b.auc)[0];
+  const nm = g => (O[okey.get(g.k)] || { n: g.k }).n.toLowerCase();
+  $('mcheck').textContent = `Check on the model: across the ${ok.length} organs with enough cases, it reaches an average AUC of `
+    + `${MOD.macroAuc.toFixed(3)} on the ${num(MOD.nTest)} diseases held out of training, against ${MOD.macroCount.toFixed(3)} `
+    + `for a baseline that only counts how many symptoms a disease has. Best is ${nm(best)} at ${best.auc.toFixed(2)}, weakest `
+    + `${nm(worst)} at ${worst.auc.toFixed(2)}. The other ${MOD.organs.length - ok.length} organs have too few recorded cases to score, so no prediction is shown for them.`;
+}
 
 loadHash(); render(); started = true;
 }

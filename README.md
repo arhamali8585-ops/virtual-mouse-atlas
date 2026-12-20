@@ -15,6 +15,7 @@ It runs entirely in the browser, with nothing to install and no server. To use i
 - Switch between recorded human symptoms and mouse experiments.
 - Click an organ to see the evidence behind its score.
 - Build your own disorder from symptoms, genes or your own organ scores, and find the closest known diseases.
+- See which organs a model expects to be involved, including organs no recorded symptom names.
 - Copy a link that reopens the same view.
 
 ## Data
@@ -39,6 +40,27 @@ The atlas reads 3,351,981 records. Files were downloaded on 18 December 2026.
 4. **Clusters:** cosine similarity of information-weighted profiles, 15 nearest neighbours, Louvain communities, t-SNE layout.
 
 **Check:** two diseases linked to the same gene share a cluster 40.3% of the time, against 5.8% by chance. Two mouse genes linked to the same disease do so 22.8% of the time, against 5.4% by chance.
+
+## Predicting organ involvement
+
+One L2-regularised logistic regression per organ, in [`pipeline/Predict.cs`](pipeline/Predict.cs), answering: *given this phenotype, is this organ involved?*
+
+The task is only meaningful if the model cannot read the answer off its input. So for organ *o*, every symptom that maps to *o* is deleted **before** ancestor terms are derived. Deriving ancestors first leaks: "abnormality of the nervous system" is present only because a cerebellar symptom was, and the model would learn to follow that trail instead of the phenotype. Removing the leak dropped the score from 0.934 to 0.878, which is the difference between a flattering number and a real one.
+
+- 12,883 diseases with at least one symptom; 3,855 features (HPO terms appearing in 20 or more diseases, with ancestors).
+- Split 80/20. The L2 strength is chosen on a validation slice taken from the training half only; the held-out fifth (2,576 diseases) is scored once.
+- Weights are rounded and pruned to what ships, then scored, so the published numbers are the ones the website produces.
+- 26 of 28 organs have enough cases to report. Olfactory bulbs and tear glands do not, and no prediction is shown for them.
+
+| | Macro-average AUC on 2,576 held-out diseases |
+|---|---|
+| Model | **0.878** |
+| Counting symptoms only | 0.712 |
+| Chance | 0.500 |
+
+The second row matters: a disease with many symptoms is likelier to involve *any* organ, so symptom count alone scores 0.712. The model's margin over that is what it has actually learnt about phenotype structure. Per-organ AUC ranges from 0.83 (thyroid) to 0.93 (adrenal glands) and is shown in each row's tooltip. Full log: [`data/model-log.txt`](data/model-log.txt).
+
+A prediction says the records may be incomplete. It is not evidence that an organ is affected.
 
 ## Limits
 
